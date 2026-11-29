@@ -1,0 +1,68 @@
+name: pipeline-observatorio
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # todos los días a las 6:00 a. m. hora Colombia (UTC-5)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-observatorio
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # El pipeline solo descarga lo que falta, así que conservar el bronce
+      # entre ejecuciones evita repetir la descarga completa.
+      - name: Restaurar bronce
+        uses: actions/cache@v4
+        with:
+          path: data/bronze
+          key: bronce-${{ github.run_id }}
+          restore-keys: bronce-
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Verificar el Excel de EnerAndes
+        run: test -f data/insumos/ventas_enerandes_2023_2026.xlsx || (echo "Falta data/insumos/ventas_enerandes_2023_2026.xlsx" && exit 1)
+
+      - name: Bronce (extracción)
+        run: python -m src.pipeline
+
+      - name: Plata y oro (pandera + dbt build)
+        run: python -m src.transformar
+
+      - name: Exportar capa oro a Parquet
+        run: python -m src.exportar_oro
+
+      - name: Pruebas
+        run: python -m pytest -q
+
+      - name: Publicar capa oro
+        uses: actions/upload-artifact@v4
+        with:
+          name: capa-oro-parquet
+          path: data/oro/*.parquet
+          retention-days: 30
+
+      - name: Publicar datos del dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-datos
+          path: dashboard/datos/*.parquet
+          retention-days: 30
