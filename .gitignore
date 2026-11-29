@@ -19,3 +19,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.zip
+
+# Capa oro exportada y artefactos de dbt (se regeneran)
+data/oro/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
