@@ -115,3 +115,7 @@ TRM_URL = "https://www.datos.gov.co/resource/32sa-8pi3.json"
 TRM_CAMPO_FECHA = "vigenciadesde"   # columna por la que se filtra y ordena
 TRM_PAGINA = 50000
 TRM_MARGEN_DIAS = 7                 # días previos al inicio: la vigencia de una TRM empieza antes
+
+
+# Capa plata (agregado en la EA3, viene del EA2)
+DIR_SILVER = RAIZ / "data" / "silver"
